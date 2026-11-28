@@ -13,7 +13,7 @@ color 0B
 set "N0VA_LAUNCHER=%~f0"
 set "N0VA_INTRO=1"
 set "BASE_URL=https://raw.githubusercontent.com/N0VALID/N0VA/main"
-set "N0VA_BUILD=2.2"
+set "N0VA_BUILD=2.3"
 set "DESKTOP_DIR=%USERPROFILE%\Desktop"
 for /f "usebackq tokens=1,* delims=|" %%I in (`powershell.exe -NoProfile -Command "([guid]::NewGuid().ToString('N'))+'|'+[Environment]::GetFolderPath('Desktop')" 2^>nul`) do (
     set "N0VA_RUN_ID=%%I"
@@ -37,7 +37,7 @@ if "%choice%"=="100" goto previous_page
 goto dispatch
 
 :menu_fallback
-echo N0VA - Made by N0VALID - v2.2 - Page %N0VA_PAGE% of 2
+echo N0VA - Made by N0VALID - v2.3 - Page %N0VA_PAGE% of 2
 if "%N0VA_PAGE%"=="1" (
     echo [1] Python [2] EXE Compiler [3] Computer Info [4] N0VA Folder
     echo [5] WinUtil [6] Update Apps [7] Disk Cleanup [8] Startup Apps
@@ -46,6 +46,7 @@ if "%N0VA_PAGE%"=="1" (
 ) else (
     echo [14] 7-Zip [15] Notepad++ [16] VS Code [17] Git
     echo [18] VLC [19] Everything Search [20] PowerToys
+    echo [26] iphone IPA downloader
     echo [22] Live performance [23] Recent app crashes [24] Connection check
 )
 echo [25] Run sharing  [A] Previous page  [D] Next page  [0] Exit
@@ -82,6 +83,7 @@ if "%choice%"=="18" goto vlc
 if "%choice%"=="19" goto everything
 if "%choice%"=="20" goto powertoys
 if "%choice%"=="21" goto seamless_os
+if "%choice%"=="26" goto iphone_setup
 if %choice% GEQ 22 if %choice% LEQ 24 goto diagnostic
 if "%choice%"=="0" goto done
 echo.
@@ -261,6 +263,15 @@ if errorlevel 1 (
 echo Installation complete.
 exit /b 0
 
+:iphone_setup
+set "N0VA_PAGE=2"
+cls
+set "N0VA_VIEW=iphone"
+powershell.exe -NoProfile -Command "$text = [IO.File]::ReadAllText($env:N0VA_LAUNCHER); $marker = '# N0VA_STARTUP_PS'; try { & ([scriptblock]::Create($text.Substring($text.LastIndexOf($marker) + $marker.Length))) } catch { Write-Host ('iPhone setup: ' + $_.Exception.Message) -ForegroundColor Yellow; exit 1 }"
+set "N0VA_VIEW="
+pause
+goto menu
+
 :dependencies
 cls
 echo Installing Python dependencies for all N0VA tools...
@@ -352,6 +363,95 @@ exit 0
 # N0VA_STARTUP_PS
 # This section is read by PowerShell; cmd exits above before reaching it.
 $ErrorActionPreference = 'Stop'
+function Install-NovaAppleStoreApp {
+    param([string]$Name,[string]$ProductId,[string]$PackageName,[string]$WingetPath)
+    $appx=Get-Command Get-AppxPackage -ErrorAction SilentlyContinue
+    if($appx){
+        try {
+            $installed=@(Get-AppxPackage -Name $PackageName -ErrorAction Stop)
+            if($installed.Count){Write-Host ($Name+' is already installed.');return 'Already installed'}
+        } catch { Write-Host ('Checking '+$Name+': '+$_.Exception.Message) -ForegroundColor DarkGray }
+    }
+    Write-Host ('Installing '+$Name+' from Microsoft Store...') -ForegroundColor Cyan
+    & $WingetPath install --id $ProductId --exact --source msstore --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Host
+    if($LASTEXITCODE -ne 0){throw ('Microsoft Store installation failed (WinGet exit '+$LASTEXITCODE+'). Check the message above, and sign in to Microsoft Store if it asks.')}
+    return 'Installed'
+}
+function Install-NovaLatestIloader {
+    param([string]$InstallDirectory)
+    if(-not [Environment]::Is64BitOperatingSystem){throw 'The official Windows iLoader installer requires a 64-bit Windows PC.'}
+    [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $headers=@{Accept='application/vnd.github+json';'User-Agent'='N0VA-iPhone-Setup'}
+    $release=Invoke-RestMethod -Uri 'https://api.github.com/repos/nab138/iloader/releases/latest' -Headers $headers -TimeoutSec 30 -ErrorAction Stop
+    if($release.draft -or $release.prerelease){throw 'The latest-release service did not return a stable iLoader release.'}
+    $assets=@($release.assets|Where-Object {$_.name -ceq 'iloader-windows-x64.msi'})
+    if($assets.Count -ne 1){throw 'The latest official iLoader release has no Windows x64 MSI. Check https://iloader.app/ for its current Windows download.'}
+    $asset=$assets[0]
+    $uri=$null
+    if(-not [Uri]::TryCreate([string]$asset.browser_download_url,[UriKind]::Absolute,[ref]$uri) -or
+       $uri.Scheme -cne 'https' -or $uri.Host -cne 'github.com' -or
+       -not $uri.AbsolutePath.StartsWith('/nab138/iloader/releases/download/',[StringComparison]::Ordinal) -or
+       -not $uri.AbsolutePath.EndsWith('/iloader-windows-x64.msi',[StringComparison]::Ordinal)){
+        throw 'The release did not provide the expected official iLoader download URL.'
+    }
+    if([string]$asset.digest -notmatch '^sha256:([A-Fa-f0-9]{64})$'){throw 'GitHub did not provide a SHA-256 digest for this iLoader installer. Installation stopped before running it.'}
+    $expectedHash=$Matches[1]
+    $directory=Join-Path $InstallDirectory 'iPhone'
+    [void][IO.Directory]::CreateDirectory($directory)
+    $installer=Join-Path $directory 'iloader-windows-x64.msi'
+    $partial=Join-Path $directory ('iloader-'+[Guid]::NewGuid().ToString('N')+'.partial')
+    $log=Join-Path $directory ('iloader-install-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,6)+'.log')
+    try {
+        Write-Host ('Downloading iLoader '+$release.tag_name+' (Windows x64)...') -ForegroundColor Cyan
+        Invoke-WebRequest -UseBasicParsing -Uri $uri.AbsoluteUri -OutFile $partial -TimeoutSec 180 -ErrorAction Stop
+        if((Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash -ine $expectedHash){throw 'The iLoader download hash did not match GitHub. The installer was not run; please retry.'}
+        Move-Item -LiteralPath $partial -Destination $installer -Force -ErrorAction Stop
+        Write-Host 'Installing iLoader. Accept the Windows administrator prompt if shown.'
+        $msiexec=Join-Path $env:SystemRoot 'System32\msiexec.exe'
+        $arguments=@('/i',('"{0}"' -f $installer),'/passive','/norestart','/L*v',('"{0}"' -f $log))
+        $process=Start-Process -FilePath $msiexec -ArgumentList $arguments -Verb RunAs -Wait -PassThru -ErrorAction Stop
+        if($null -eq $process.ExitCode){throw ('Windows did not report the installer result. Check '+$log)}
+        if($process.ExitCode -eq 3010){return ('Installed '+$release.tag_name+'; restart Windows when convenient')}
+        if($process.ExitCode -ne 0){throw ('iLoader installer exited with code '+$process.ExitCode+'. Log: '+$log)}
+        return ('Installed '+$release.tag_name)
+    }finally{if(Test-Path -LiteralPath $partial){Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue}}
+}
+function Install-NovaIphoneBundle {
+    param([string]$InstallDirectory=$env:INSTALL_DIR)
+    $winget=Get-Command winget.exe -ErrorAction SilentlyContinue
+    if(-not $winget){throw 'WinGet is missing. Install or update App Installer from Microsoft Store, then run this option again.'}
+    $results=New-Object 'System.Collections.Generic.List[object]'
+    foreach($app in @(
+        @{Name='iTunes';Id='9PB2MZ1ZMB1S';Package='AppleInc.iTunes'},
+        @{Name='Apple Devices';Id='9NP83LWLPZ9K';Package='AppleInc.AppleDevices'}
+    )){
+        try {
+            $detail=Install-NovaAppleStoreApp -Name $app.Name -ProductId $app.Id -PackageName $app.Package -WingetPath $winget.Source
+            $results.Add([pscustomobject]@{Name=$app.Name;Success=$true;Detail=$detail})
+        }catch{
+            Write-Host ($app.Name+': '+$_.Exception.Message) -ForegroundColor Yellow
+            $results.Add([pscustomobject]@{Name=$app.Name;Success=$false;Detail=$_.Exception.Message})
+        }
+    }
+    try {
+        $detail=Install-NovaLatestIloader -InstallDirectory $InstallDirectory
+        $results.Add([pscustomobject]@{Name='iLoader';Success=$true;Detail=$detail})
+    }catch{
+        Write-Host ('iLoader: '+$_.Exception.Message) -ForegroundColor Yellow
+        $results.Add([pscustomobject]@{Name='iLoader';Success=$false;Detail=$_.Exception.Message})
+    }
+    Write-Host ''
+    Write-Host 'iphone IPA downloader - setup results' -ForegroundColor Cyan
+    foreach($result in $results){
+        $ink=if($result.Success){'Green'}else{'Yellow'}
+        Write-Host ($result.Name+' - '+$result.Detail) -ForegroundColor $ink
+    }
+    if(@($results|Where-Object {-not $_.Success}).Count){Write-Host 'Some installations did not finish. Fix the messages above and retry this option.' -ForegroundColor Yellow}
+    else{Write-Host 'iLoader, iTunes, and Apple Devices are ready.' -ForegroundColor Green}
+    return $results.ToArray()
+}
+
+if($env:N0VA_VIEW -eq 'iphone'){[void](Install-NovaIphoneBundle);return}
 if ($env:N0VA_VIEW -eq 'winutil') {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     [void][IO.Directory]::CreateDirectory($env:INSTALL_DIR)
@@ -676,7 +776,7 @@ $pages = @{
         '05  WinUtil','06  Update apps','07  Disk cleanup','08  Startup apps',
         '10  Install Brave','11  Install Steam','13  Install RustDesk')
     '2' = @('14  7-Zip','15  Notepad++','16  VS Code','17  Git','18  VLC',
-        '19  Everything Search','20  PowerToys','22  Live performance','23  Recent app crashes','24  Connection check')
+        '19  Everything Search','20  PowerToys','26  iphone IPA downloader','22  Live performance','23  Recent app crashes','24  Connection check')
     'admin' = @('07  Run history','08  User directory','10  Builds in use','09  Pair owner key','01  Live performance',
         '02  Recent app crashes','03  Connection check','04  Event Viewer','05  Services','06  Task Manager')
 }
@@ -713,7 +813,7 @@ function New-NovaFrame {
         else{Add-Row 'Private history   /   09  Pair this PC' $white}
     }
     $items = $pages[$Page]
-    $split = switch($Page){'1'{7} '2'{7} 'admin'{5}}
+    $split = switch($Page){'1'{7} '2'{8} 'admin'{5}}
     # Shorten only the narrow layout, keeping both the numbers and labels visible.
     if($Width -lt 50 -and $Height -ge ($items.Count+8)){
         foreach($item in $items){Add-Row $item $white}

@@ -1,6 +1,6 @@
 # N0VA
 
-A Windows tool hub made by N0VALID. Version 2.2 opens with green Matrix rain and a centered logo reveal. Press any key to skip the intro. Use A/D or the left/right arrows to switch pages, type a number and press Enter to run a tool, or enter 0 to exit.
+A Windows tool hub made by N0VALID. Version 2.3 opens with green Matrix rain and a centered logo reveal. Press any key to skip the intro. Use A/D or the left/right arrows to switch pages, type a number and press Enter to run a tool, or enter 0 to exit.
 
 ## N0VA Browser for Windows
 
@@ -37,11 +37,14 @@ The standalone [N0VA Browser](browser/README.md) adds native tabs, official uBlo
 | 18 | Install VLC media player |
 | 19 | Install Everything file search |
 | 20 | Install Microsoft PowerToys |
+| 26 | iphone IPA downloader: install iLoader, iTunes, and Apple Devices together |
 | 22 | View live CPU and memory usage and the six largest processes by memory |
 | 23 | See the most recent Application Error crashes from the past seven days |
 | 24 | Check active adapters, gateway ping, DNS resolution and HTTPS access to example.com |
 
 Options 10, 11, 13, and 14-20 use WinGet from Microsoft's App Installer. Accept installer or administrator prompts when Windows displays them. Downloads are stored in `Desktop\N0VA` (using your Windows Desktop location).
+
+Option **26** on page 2 installs iTunes and Apple Devices from their official Microsoft Store listings, then looks up the latest stable Windows x64 MSI from [iLoader's official releases](https://github.com/nab138/iloader/releases/latest), linked by [iloader.app](https://iloader.app/). It verifies the MSI against GitHub's SHA-256 digest before running it, leaves existing Store apps in place, and reports each app's result separately. Windows may ask for administrator permission. A restart-required result is reported without restarting Windows automatically. The MSI and its installation log are saved in `Desktop\N0VA\iPhone`. It installs the three Windows applications; use iLoader itself to choose and install an IPA on your iPhone.
 
 The Python setup detects an existing interpreter or installs Python if needed, enables pip, and installs PyInstaller, PyAutoGUI, Pillow, and opencv-python with their dependencies. This covers EXE Compiler, Coordinate Finder, screenshots, and Command Explorer's image-confidence matching; it does not install every package on PyPI. Python's standard library and Tkinter come with the normal Windows Python installation.
 
@@ -88,7 +91,7 @@ The desktop is delivered as `SeemlessOS.ps1` in your Desktop N0VA folder and req
 Open Command Prompt and paste:
 
 ```bat
-curl.exe -fL "https://raw.githubusercontent.com/N0VALID/N0VA/main/N0VA.cmd?version=2.2" -o "%TEMP%\N0VA-v2.2.cmd" && "%TEMP%\N0VA-v2.2.cmd"
+curl.exe -fL "https://raw.githubusercontent.com/N0VALID/N0VA/main/N0VA.cmd?version=2.3" -o "%TEMP%\N0VA-v2.3.cmd" && "%TEMP%\N0VA-v2.3.cmd"
 ```
 
 ## Adding tools
