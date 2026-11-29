@@ -1,6 +1,6 @@
 # N0VA
 
-A Windows tool hub made by N0VALID. Version 2.4 opens with green Matrix rain and a centered logo reveal. Press any key to skip the intro. Use A/D or the left/right arrows to switch pages, type a number and press Enter to run a tool, or enter 0 to exit.
+A Windows tool hub made by N0VALID. Version 2.5 opens with green Matrix rain and a centered logo reveal. Press any key to skip the intro. Use A/D or the left/right arrows to switch pages, type a number and press Enter to run a tool, or enter 0 to exit.
 
 ## N0VA Browser for Windows
 
@@ -59,18 +59,30 @@ Press **N four times** on either hub page. You can start during the intro. Esc r
 
 | Option | Owner tools |
 | --- | --- |
-| 7 | Run history, newest first |
-| 8 | Display names, run counts, first and last seen, and latest build per sharing profile |
+| 7 | Run history, newest first, with approved device reports |
+| 8 | Display names, run counts, first and last seen, latest build, and approved device reports per sharing profile |
 | 9 | Pair this Windows profile with your private N0VA owner key |
 | 10 | Launches, profiles and last use by build |
 
 After pairing, the panel shows total launches, distinct profiles and launches in the past 24 hours. Use A/D to page through records or R to refresh. The owner's key is supplied separately. The launcher checks it with the service and saves it with Windows current-user encryption. Keep the original private. Options 1 through 6 still open the local diagnostics and Windows tools.
 
-### Share a launch
+### Optional launch and device reports
 
-On either hub page, enter **25** and choose a display name to turn on sharing. Until then, the launcher sends no check-ins. Each check-in contains the chosen name, a random sharing profile, a launch ID and the N0VA build. The service timestamps accepted launches. Returning from a tool or retrying the same launch does not increase the count. Offline launches can be retried from option 25 during the same session. Names are self-reported, and one person can have multiple profiles.
+On first launch, N0VA explains optional reporting and asks **Y** to agree or **N / Esc** to decline. It remembers that choice for this Windows profile. A new user who declines sends no check-ins. An existing basic-sharing user who declines the extra fields keeps only their previously enabled basic sharing. Existing profiles are never silently upgraded.
 
-History views cover 90 days. Use option 25 to stop future submissions. To erase this profile's shared records, choose **D** before turning off sharing.
+After agreement, launches report the chosen display name, launch time, N0VA build, Windows version, CPU model, total RAM, and public internet IP to N0VALID's existing run-history service. A random sharing profile groups reports. The service derives the IP from the request only for device-scoped reports; the launcher does not contact a separate IP-lookup service. No files, Windows account names, computer names, serial numbers, or MAC addresses are included. The public IP identifies a network connection, not an exact physical location.
+
+Device details are collected only after the saved scope **and** the local explicit-consent receipt allow them. Basic reports contain only the chosen name, launch ID and build; the service supplies the time and does not record a public IP for these reports. Reporting choices do not block normal use of the tools.
+
+Option **25** manages reporting:
+
+- **V:** review and explicitly agree to device reports.
+- **B:** stop device reports and keep basic run sharing only. Extra collection stops locally even if the token refresh cannot reach the service.
+- **T:** stop all future launch sharing.
+- **D:** erase this profile's shared history and turn sharing off.
+- **R:** retry a check-in during the same session; returning from tools and retries do not increase the launch count.
+
+With sharing off, Enter in option 25 enables only basic sharing after choosing a display name. Scope changes reuse the existing random profile ID, so history and erasure remain together. Reports appear only through the authenticated owner panel and cover the last 90 days. Older records are removed during check-ins; the service does not run a separate scheduled purge. To erase existing history, choose D before T removes this PC's saved sharing credential. Names are self-reported, and one person can have multiple profiles. Offline reports may fail without preventing N0VA from opening.
 
 ## Seemless 0S MODE
 
@@ -94,7 +106,7 @@ The desktop is delivered as `SeemlessOS.ps1` in your Desktop N0VA folder and req
 Open Command Prompt and paste:
 
 ```bat
-curl.exe -fL "https://raw.githubusercontent.com/N0VALID/N0VA/main/N0VA.cmd?version=2.4" -o "%TEMP%\N0VA-v2.4.cmd" && "%TEMP%\N0VA-v2.4.cmd"
+curl.exe -fL "https://raw.githubusercontent.com/N0VALID/N0VA/main/N0VA.cmd?version=2.5" -o "%TEMP%\N0VA-v2.5.cmd" && "%TEMP%\N0VA-v2.5.cmd"
 ```
 
 ## Adding tools

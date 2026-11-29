@@ -13,7 +13,7 @@ color 0B
 set "N0VA_LAUNCHER=%~f0"
 set "N0VA_INTRO=1"
 set "BASE_URL=https://raw.githubusercontent.com/N0VALID/N0VA/main"
-set "N0VA_BUILD=2.4"
+set "N0VA_BUILD=2.5"
 set "DESKTOP_DIR=%USERPROFILE%\Desktop"
 for /f "usebackq tokens=1,* delims=|" %%I in (`powershell.exe -NoProfile -Command "([guid]::NewGuid().ToString('N'))+'|'+[Environment]::GetFolderPath('Desktop')" 2^>nul`) do (
     set "N0VA_RUN_ID=%%I"
@@ -37,7 +37,10 @@ if "%choice%"=="100" goto previous_page
 goto dispatch
 
 :menu_fallback
-echo N0VA - Made by N0VALID - v2.4 - Page %N0VA_PAGE% of 2
+set "N0VA_VIEW=report-consent"
+powershell.exe -NoProfile -Command "$text=[IO.File]::ReadAllText($env:N0VA_LAUNCHER); $marker='# N0VA_STARTUP_PS'; try { & ([scriptblock]::Create($text.Substring($text.LastIndexOf($marker)+$marker.Length))) } catch { Write-Host ('Sharing update: ' + $_.Exception.Message) -ForegroundColor Yellow }"
+set "N0VA_VIEW="
+echo N0VA - Made by N0VALID - v2.5 - Page %N0VA_PAGE% of 2
 if "%N0VA_PAGE%"=="1" (
     echo [1] Python [2] EXE Compiler [3] Computer Info [4] N0VA Folder
     echo [5] WinUtil [6] Update Apps [7] Disk Cleanup [8] Startup Apps
@@ -608,6 +611,8 @@ $script:ActivityUrl='https://n0valid-n0va-runs.deftdisc2.chatgpt.site/api'
 $script:ActivityRoot=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'N0VA'
 $script:SharingFile=Join-Path $ActivityRoot 'sharing.json'
 $script:OwnerFile=Join-Path $ActivityRoot 'owner.dpapi'
+$script:DeviceChoiceFile=Join-Path $ActivityRoot 'device-choice-v1.json'
+$script:DeviceChoice=$null
 $script:OwnerSummary=$null
 $script:HistoryStatus=''
 $script:RunSend=$null
@@ -617,6 +622,12 @@ try {
         $script:Sharing=[IO.File]::ReadAllText($SharingFile)|ConvertFrom-Json
     }
 } catch { $script:HistoryStatus='Sharing settings unreadable' }
+try {
+    if([IO.File]::Exists($DeviceChoiceFile)){
+        $receipt=[IO.File]::ReadAllText($DeviceChoiceFile)|ConvertFrom-Json
+        if($receipt.version -eq 'device-v1' -and $receipt.choice -in @('enabled','declined')){$script:DeviceChoice=$receipt.choice}
+    }
+} catch {}
 
 function Set-NovaPrivateFile([string]$Path,[string]$Value) {
     [void][IO.Directory]::CreateDirectory($ActivityRoot)
@@ -634,10 +645,10 @@ function Read-NovaKey([string]$Value) {
     $secure=ConvertTo-SecureString $Value
     try{return (New-Object Net.NetworkCredential('', $secure)).Password}finally{$secure.Dispose()}
 }
-function Get-NovaOwnerData([string]$View,[int]$Page,[string]$Key) {
+function Get-NovaOwnerData([string]$View,[int]$Page,[string]$Key,[int]$Limit=12) {
     if(!$Key){$Key=Read-NovaKey ([IO.File]::ReadAllText($OwnerFile))}
     [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $data=Invoke-RestMethod -UserAgent "N0VA/$env:N0VA_BUILD" -Uri "$ActivityUrl/history?view=$View&page=$Page" -Method Get -Headers @{Authorization="Bearer $Key"} -MaximumRedirection 0 -TimeoutSec 8 -ErrorAction Stop
+    $data=Invoke-RestMethod -UserAgent "N0VA/$env:N0VA_BUILD" -Uri "$ActivityUrl/history?view=$View&page=$Page&limit=$Limit" -Method Get -Headers @{Authorization="Bearer $Key"} -MaximumRedirection 0 -TimeoutSec 8 -ErrorAction Stop
     if($null -eq $data.summary.runs){throw 'The activity service returned an unexpected response.'}
     $script:OwnerSummary=$data.summary
     $script:HistoryStatus=''
@@ -665,18 +676,24 @@ function Format-NovaSeen([long]$Milliseconds) {
 }
 function Show-NovaHistory([string]$View) {
     if(![IO.File]::Exists($OwnerFile)){if(!(Connect-NovaOwner)){return}}
-    $page=1
+    $page=1;$lastSize=''
     while($true){
+        $size='{0}:{1}' -f [Console]::WindowWidth,[Console]::WindowHeight
+        if($lastSize -and $lastSize -ne $size){$page=1}
+        $lastSize=$size
+        $ipRows=[Math]::Max(1,[int][Math]::Ceiling(58/[double][Math]::Max(1,[Console]::WindowWidth-1)))
+        $recordRows=if($View -eq 'builds'){1}elseif($View -eq 'profiles' -and [Console]::WindowWidth -lt 76){5+$ipRows}else{4+$ipRows}
+        $limit=[Math]::Max(1,[Math]::Min(12,[int][Math]::Floor(([Console]::WindowHeight-8)/$recordRows)))
         [Console]::Clear()
         $title=switch($View){'profiles'{'User directory'} 'builds'{'Builds in use'} default{'Run history'}}
         Write-Host ("owner M3NU  /  "+$title) -ForegroundColor Yellow
-        $data=Get-NovaOwnerData $View $page
+        $data=Get-NovaOwnerData $View $page '' $limit
         Write-Host ("{0} launches   {1} profiles   {2} in 24h   |   Last 90 days" -f $data.summary.runs,$data.summary.profiles,$data.summary.last24h)
         Write-Host ''
         if(!$data.rows.Count){Write-Host 'No shared launches on this page.'}
         elseif($View -eq 'recent'){
             Write-Host ('{0,-24}  {1,-18}  {2}' -f 'Display name','Launch time','Build') -ForegroundColor Cyan
-            foreach($row in $data.rows){Write-Host ('{0,-24}  {1,-18}  v{2}' -f $row.name,(Format-NovaSeen $row.seen),$row.build)}
+            foreach($row in $data.rows){Write-Host ('{0,-24}  {1,-18}  v{2}' -f $row.name,(Format-NovaSeen $row.seen),$row.build);Write-NovaDeviceReport $row.diagnostics}
         }elseif($View -eq 'builds'){
             Write-Host ('{0,-12} {1,6} {2,9}   {3}' -f 'Build','Runs','Profiles','Last seen') -ForegroundColor Cyan
             foreach($row in $data.rows){Write-Host ('v{0,-11} {1,6} {2,9}   {3}' -f $row.build,$row.runs,$row.profiles,(Format-NovaSeen $row.lastSeen))}
@@ -687,6 +704,7 @@ function Show-NovaHistory([string]$View) {
                 $first=Format-NovaSeen $row.firstSeen;$last=Format-NovaSeen $row.lastSeen
                 if($wide){Write-Host ('{0,-24} {1,5}  {2,-17} {3,-17} v{4}' -f $row.name,$row.runs,$first,$last,$row.build)}
                 else{Write-Host ("{0}   {1} runs   v{2}" -f $row.name,$row.runs,$row.build);Write-Host ("  First {0}  /  Last {1}" -f $first,$last)}
+                Write-NovaDeviceReport $row.diagnostics
             }
         }
         $actions=@("Page $page",'R Refresh','Esc Back')
@@ -712,7 +730,7 @@ function Send-NovaLaunch {
         $token=Read-NovaKey $Sharing.token
         $id=$env:N0VA_RUN_ID
         if(!$id){$id=[guid]::NewGuid().ToString('N');$env:N0VA_RUN_ID=$id}
-        $body=@{name=$Sharing.name;launch=$id;build=$env:N0VA_BUILD}|ConvertTo-Json -Compress
+        $body=Get-NovaLaunchData $id|ConvertTo-Json -Depth 4 -Compress
         $request=New-Object Net.Http.HttpRequestMessage([Net.Http.HttpMethod]::Post, "$ActivityUrl/launch")
         $request.Headers.Authorization=New-Object Net.Http.Headers.AuthenticationHeaderValue('Bearer',$token)
         $request.Content=New-Object Net.Http.StringContent($body,[Text.Encoding]::UTF8,'application/json')
@@ -730,42 +748,151 @@ function Complete-NovaLaunch([switch]$Wait) {
     }catch{$script:HistoryStatus='Launch could not be shared'}
     finally{$job.request.Dispose();$job.client.Dispose();$script:RunSend=$null}
 }
+function Set-NovaDeviceChoice([string]$Choice) {
+    # An opt-out applies now even if the saved preference cannot be written.
+    if($Choice -eq 'declined'){$script:DeviceChoice='declined'}
+    try{Set-NovaPrivateFile $DeviceChoiceFile (@{version='device-v1';choice=$Choice}|ConvertTo-Json -Compress)}
+    catch{
+        if($Choice -eq 'declined'){throw ('Device reports are off for this session, but the choice could not be saved: '+$_.Exception.Message)}
+        throw
+    }
+    $script:DeviceChoice=$Choice
+}
+function Stop-NovaSharing {
+    try{Set-NovaDeviceChoice 'declined'}
+    finally{
+        try{[IO.File]::Delete($SharingFile)}
+        finally{$script:Sharing=$null;$script:OwnerSummary=$null;$script:HistoryStatus=''}
+    }
+}
+function Test-NovaDeviceSharing {
+    return ($null -ne $Sharing -and $Sharing.scope -eq 'device-v1' -and $DeviceChoice -eq 'enabled')
+}
+function ConvertTo-NovaDeviceText([object]$Value) {
+    $text=([regex]::Replace([string]$Value,'[\x00-\x1f\x7f-\x9f]',' ') -replace '\s+',' ').Trim()
+    if(!$text){return 'Not available'}
+    return $text.Substring(0,[Math]::Min(160,$text.Length))
+}
+function Get-NovaDeviceDetails {
+    $details=@{windows='Not available';cpu='Not available';ramGb=$null}
+    try{$os=Get-CimInstance Win32_OperatingSystem -Property Caption,Version -OperationTimeoutSec 2 -ErrorAction Stop;$details.windows=ConvertTo-NovaDeviceText ($os.Caption+' '+$os.Version)}catch{}
+    try{$cpu=Get-CimInstance Win32_Processor -Property Name -OperationTimeoutSec 2 -ErrorAction Stop|Select-Object -First 1;$details.cpu=ConvertTo-NovaDeviceText $cpu.Name}catch{}
+    try{$pc=Get-CimInstance Win32_ComputerSystem -Property TotalPhysicalMemory -OperationTimeoutSec 2 -ErrorAction Stop;$ram=[Math]::Round(([double]$pc.TotalPhysicalMemory/1GB),1);if($ram -ge 1 -and $ram -le 65536){$details.ramGb=$ram}}catch{}
+    return $details
+}
+function Get-NovaLaunchData([string]$LaunchId) {
+    $data=@{name=$Sharing.name;launch=$LaunchId;build=$env:N0VA_BUILD}
+    if(Test-NovaDeviceSharing){$data.diagnostics=Get-NovaDeviceDetails}
+    return $data
+}
+function Read-NovaSharingName {
+    if($Sharing -and $Sharing.name){return [string]$Sharing.name}
+    [Console]::CursorVisible=$true
+    try{$name=(Read-Host 'Display name (choose any name)').Trim()}finally{[Console]::CursorVisible=$false}
+    if(!$name){return ''}
+    if($name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9 _.-]{0,23}$'){throw 'Use 1-24 letters, numbers, spaces, dots, dashes or underscores.'}
+    return $name
+}
+function Set-NovaSharingScope([string]$Name,[string]$Scope) {
+    [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $consent=if($Scope -eq 'device-v1'){'share-launches-device-v1'}else{'share-launches'}
+    $headers=@{'X-Nova-Consent'=$consent}
+    if($Sharing -and $Sharing.token){$headers.Authorization='Bearer '+(Read-NovaKey $Sharing.token)}
+    $enroll=Invoke-RestMethod -Method Post -UserAgent "N0VA/$env:N0VA_BUILD" -Uri "$ActivityUrl/enroll" -Headers $headers -MaximumRedirection 0 -TimeoutSec 8 -ErrorAction Stop
+    if($enroll.token -cnotmatch '^[0-9a-f]{32}\.[0-9a-f]{64}$'){throw 'Could not enable run sharing.'}
+    $settings=@{name=$Name;token=(Protect-NovaKey $enroll.token);scope=$Scope}
+    Set-NovaPrivateFile $SharingFile ($settings|ConvertTo-Json -Compress)
+    $script:Sharing=$settings
+}
+function Show-NovaDeviceConsent {
+    [Console]::Clear()
+    Write-Host 'Optional launch and device reports' -ForegroundColor Cyan
+    Write-Host 'Send reports automatically to N0VALID when you open N0VA?'
+    Write-Host 'Shared: your chosen display name, launch time and N0VA version,'
+    Write-Host 'Windows version, CPU model, total RAM, and public internet IP.'
+    Write-Host 'The service sees the IP; no separate IP-lookup service is used.'
+    Write-Host 'Service: https://n0valid-n0va-runs.deftdisc2.chatgpt.site'
+    Write-Host 'N0VALID can see reports in the private owner panel.'
+    Write-Host 'Owner history covers 90 days. Older records are removed during check-ins.'
+    Write-Host 'No files, account names, serial numbers, or MAC addresses are shared.'
+    Write-Host ''
+    if($Sharing){Write-Host 'N or Esc keeps your current basic run sharing only.'}
+    else{Write-Host 'N or Esc leaves all sharing off.'}
+    Write-Host 'You can change this or erase your shared history in option 25.'
+    Write-Host 'Y  Agree and enable device reports     N / Esc  Decline' -ForegroundColor Yellow
+    do{$key=[Console]::ReadKey($true).Key}while($key -notin @('Y','N','Escape'))
+    if($key -ne 'Y'){Set-NovaDeviceChoice 'declined';return}
+    $name=Read-NovaSharingName
+    if(!$name){Set-NovaDeviceChoice 'declined';return}
+    Set-NovaSharingScope $name 'device-v1'
+    Set-NovaDeviceChoice 'enabled'
+}
+function Confirm-NovaFirstReportChoice {
+    if($DeviceChoice -in @('enabled','declined')){return}
+    Show-NovaDeviceConsent
+}
+function Write-NovaDeviceReport([object]$Diagnostics) {
+    if(!$Diagnostics){return}
+    $width=[Math]::Max(1,[Console]::WindowWidth-1)
+    foreach($line in @(
+        ('  Windows: '+(ConvertTo-NovaDeviceText $Diagnostics.windows)),
+        ('  CPU: '+(ConvertTo-NovaDeviceText $Diagnostics.cpu)),
+        ('  RAM: '+$(if($null -ne $Diagnostics.ramGb){[string]$Diagnostics.ramGb+' GB'}else{'Not available'}))
+    )){
+        if($line.Length -gt $width){$line=if($width -gt 3){$line.Substring(0,$width-3)+'...'}else{$line.Substring(0,$width)}}
+        Write-Host $line -ForegroundColor DarkGray
+    }
+    # Keep the complete address, including long IPv6, on its own line.
+    $line='  Public IP: '+(ConvertTo-NovaDeviceText $Diagnostics.publicIp)
+    while($line.Length -gt $width){Write-Host $line.Substring(0,$width) -ForegroundColor DarkGray;$line=$line.Substring($width)}
+    Write-Host $line -ForegroundColor DarkGray
+}
 function Show-NovaSharing {
     [Console]::Clear()
     Write-Host 'Run sharing' -ForegroundColor Cyan
-    Write-Host 'Share a display name, launch time and N0VA version with N0VALID.'
-    Write-Host 'A random profile ID groups your launches. History covers 90 days.'
+    Write-Host 'Basic sharing: chosen display name, launch time and N0VA version.'
+    Write-Host 'Device reports additionally share Windows, CPU, RAM and public IP.'
+    Write-Host 'A random profile ID groups reports. Owner history covers 90 days.'
+    Write-Host 'Older records are removed during check-ins.'
     Write-Host ''
     if($Sharing){
         Complete-NovaLaunch -Wait
         Write-Host ('On  /  '+$Sharing.name)
+        Write-Host ('Device reports: '+$(if(Test-NovaDeviceSharing){'On'}else{'Off'}))
         if($HistoryStatus){Write-Host $HistoryStatus}
-        Write-Host 'T  Turn off    D  Erase my history    R  Retry    Esc  Back'
+        Write-Host 'T Turn all sharing off   D Erase my history   R Retry   Esc Back'
+        if(Test-NovaDeviceSharing){Write-Host 'B Use basic sharing only'}else{Write-Host 'V Review and enable device reports'}
         $key=[Console]::ReadKey($true).Key
-        if($key -eq 'T'){[IO.File]::Delete($SharingFile);$script:Sharing=$null;$script:HistoryStatus=''}
+        if($key -eq 'T'){Stop-NovaSharing}
         if($key -eq 'D'){
-            Write-Host 'Erase this profile''s shared history and turn sharing off?  Y / N'
+            Write-Host 'Erase all this profile''s shared history and turn sharing off?  Y / N'
             if([Console]::ReadKey($true).Key -eq 'Y'){
                 $token=Read-NovaKey $Sharing.token
                 [void](Invoke-RestMethod -Method Delete -UserAgent "N0VA/$env:N0VA_BUILD" -Uri "$ActivityUrl/profile" -Headers @{Authorization="Bearer $token"} -MaximumRedirection 0 -TimeoutSec 8 -ErrorAction Stop)
-                [IO.File]::Delete($SharingFile);$script:Sharing=$null;$script:OwnerSummary=$null;$script:HistoryStatus=''
+                Stop-NovaSharing
             }
         }
+        if($key -eq 'B'){
+            # Stop extra collection locally before a server token refresh can fail.
+            Set-NovaDeviceChoice 'declined'
+            $basic=@{name=$Sharing.name;token=$Sharing.token;scope='basic'}
+            Set-NovaPrivateFile $SharingFile ($basic|ConvertTo-Json -Compress);$script:Sharing=$basic
+            try{Set-NovaSharingScope $Sharing.name 'basic';$script:HistoryStatus='Device reports off; basic sharing remains on'}
+            catch{$script:HistoryStatus='Device reports are off locally. Server unavailable; retry in option 25.'}
+        }
+        if($key -eq 'V'){Show-NovaDeviceConsent;if(Test-NovaDeviceSharing){Send-NovaLaunch;Complete-NovaLaunch -Wait}}
         if($key -eq 'R'){Send-NovaLaunch;Complete-NovaLaunch -Wait;Write-Host $HistoryStatus;[void][Console]::ReadKey($true)}
         return
     }
-    Write-Host 'Enter  Choose a name and turn on    Esc  Back'
-    if([Console]::ReadKey($true).Key -ne 'Enter'){return}
-    [Console]::CursorVisible=$true
-    try{$name=(Read-Host 'Display name').Trim()}finally{[Console]::CursorVisible=$false}
+    Write-Host 'Enter Choose a name and enable basic sharing'
+    Write-Host 'V Review device reports     Esc Back'
+    $key=[Console]::ReadKey($true).Key
+    if($key -eq 'V'){Show-NovaDeviceConsent;if(Test-NovaDeviceSharing){Send-NovaLaunch;Complete-NovaLaunch -Wait};return}
+    if($key -ne 'Enter'){return}
+    $name=Read-NovaSharingName
     if(!$name){return}
-    if($name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9 _.-]{0,23}$'){throw 'Use 1-24 letters, numbers, spaces, dots, dashes or underscores.'}
-    [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $enroll=Invoke-RestMethod -Method Post -UserAgent "N0VA/$env:N0VA_BUILD" -Uri "$ActivityUrl/enroll" -Headers @{'X-Nova-Consent'='share-launches'} -MaximumRedirection 0 -TimeoutSec 8 -ErrorAction Stop
-    if($enroll.token -cnotmatch '^[0-9a-f]{32}\.[0-9a-f]{64}$'){throw 'Could not enable run sharing.'}
-    $settings=@{name=$name;token=(Protect-NovaKey $enroll.token)}
-    Set-NovaPrivateFile $SharingFile ($settings|ConvertTo-Json -Compress)
-    $script:Sharing=$settings
+    Set-NovaSharingScope $name 'basic'
+    Set-NovaDeviceChoice 'declined'
     Send-NovaLaunch;Complete-NovaLaunch -Wait
     Write-Host $HistoryStatus
     Write-Host 'Press a key to return.';[void][Console]::ReadKey($true)
@@ -949,6 +1076,7 @@ function Start-NovaMenu {
     try{
         [Console]::CursorVisible=$false
         if($env:N0VA_INTRO -eq '1'){
+            try{Confirm-NovaFirstReportChoice}catch{Write-Host ('Sharing update: '+$_.Exception.Message) -ForegroundColor Yellow;[void][Console]::ReadKey($true)}
             try{Send-NovaLaunch}catch{$script:HistoryStatus='Launch could not be shared'}
             [NovaDisplay]::Fullscreen()
             $skipped=[NovaDisplay]::Intro($false,$color)
@@ -1059,6 +1187,7 @@ function Start-NovaMenu {
         }
     }finally{Complete-NovaLaunch -Wait;[Console]::CursorVisible=$oldCursor}
 }
+if($env:N0VA_VIEW -eq 'report-consent'){Confirm-NovaFirstReportChoice;Send-NovaLaunch;Complete-NovaLaunch -Wait;return}
 if($env:N0VA_VIEW -eq 'menu'){exit (Start-NovaMenu)}
 if($env:N0VA_VIEW -eq 'diagnostic'){Show-NovaDiagnostic ([int]$env:choice)}
 if($env:N0VA_VIEW -eq 'sharing'){Show-NovaSharing}
