@@ -13,7 +13,7 @@ color 0B
 set "N0VA_LAUNCHER=%~f0"
 set "N0VA_INTRO=1"
 set "BASE_URL=https://raw.githubusercontent.com/N0VALID/N0VA/main"
-set "N0VA_BUILD=2.3"
+set "N0VA_BUILD=2.4"
 set "DESKTOP_DIR=%USERPROFILE%\Desktop"
 for /f "usebackq tokens=1,* delims=|" %%I in (`powershell.exe -NoProfile -Command "([guid]::NewGuid().ToString('N'))+'|'+[Environment]::GetFolderPath('Desktop')" 2^>nul`) do (
     set "N0VA_RUN_ID=%%I"
@@ -37,11 +37,12 @@ if "%choice%"=="100" goto previous_page
 goto dispatch
 
 :menu_fallback
-echo N0VA - Made by N0VALID - v2.3 - Page %N0VA_PAGE% of 2
+echo N0VA - Made by N0VALID - v2.4 - Page %N0VA_PAGE% of 2
 if "%N0VA_PAGE%"=="1" (
     echo [1] Python [2] EXE Compiler [3] Computer Info [4] N0VA Folder
     echo [5] WinUtil [6] Update Apps [7] Disk Cleanup [8] Startup Apps
     echo [9] Command Explorer [10] Brave [11] Steam [12] Python packages
+    echo [27] Coordinate Finder
     echo [13] RustDesk  [21] Seemless 0S MODE
 ) else (
     echo [14] 7-Zip [15] Notepad++ [16] VS Code [17] Git
@@ -84,6 +85,7 @@ if "%choice%"=="19" goto everything
 if "%choice%"=="20" goto powertoys
 if "%choice%"=="21" goto seamless_os
 if "%choice%"=="26" goto iphone_setup
+if "%choice%"=="27" goto coordinate_finder
 if %choice% GEQ 22 if %choice% LEQ 24 goto diagnostic
 if "%choice%"=="0" goto done
 echo.
@@ -164,15 +166,24 @@ call :run_python_gui "Python_Command_Explorer_Pro.pyw"
 if errorlevel 1 goto failed
 goto complete_download
 
+:coordinate_finder
+set "N0VA_PAGE=1"
+call :download "Python_Command_Explorer_Pro.pyw"
+if errorlevel 1 goto failed
+call :run_python_gui "Python_Command_Explorer_Pro.pyw" "--coordinate-finder"
+if errorlevel 1 goto failed
+goto menu
+
 :run_python_gui
+rem An optional second argument can select a standalone tool in a GUI script.
 where pyw.exe >nul 2>&1
 if not errorlevel 1 (
-    start "" pyw.exe -3 "%INSTALL_DIR%\%~1"
+    start "" pyw.exe -3 "%INSTALL_DIR%\%~1" %2
     exit /b
 )
 where pythonw.exe >nul 2>&1
 if not errorlevel 1 (
-    start "" pythonw.exe "%INSTALL_DIR%\%~1"
+    start "" pythonw.exe "%INSTALL_DIR%\%~1" %2
     exit /b
 )
 echo Python is required. Choose option 1 to install it.
@@ -772,7 +783,7 @@ $reset = "$esc[0m"
 # Numbered entries keep their original IDs on both the wide and compact menus.
 $pages = @{
     '1' = @('01  Install Python','02  EXE Compiler','03  Computer info','04  N0VA folder',
-        '09  Command Explorer','12  Python packages','21  Seemless 0S MODE',
+        '09  Command Explorer','12  Python packages','27  Coordinate Finder','21  Seemless 0S MODE',
         '05  WinUtil','06  Update apps','07  Disk cleanup','08  Startup apps',
         '10  Install Brave','11  Install Steam','13  Install RustDesk')
     '2' = @('14  7-Zip','15  Notepad++','16  VS Code','17  Git','18  VLC',
@@ -796,7 +807,7 @@ function New-NovaFrame {
         if ($color) { $value=$ink+$value+$reset }
         $rows.Add($value)
     }
-    if (!$admin -and $Height -ge 23) {
+    if (!$admin -and $Height -ge 23 -and ($Width -ge 50 -or $Height -ge ($pages[$Page].Count+14))) {
         foreach($line in [NovaDisplay]::Logo){ Add-Row $line $accent }
         Add-Row '' ''
     }
@@ -813,7 +824,7 @@ function New-NovaFrame {
         else{Add-Row 'Private history   /   09  Pair this PC' $white}
     }
     $items = $pages[$Page]
-    $split = switch($Page){'1'{7} '2'{8} 'admin'{5}}
+    $split = switch($Page){'1'{8} '2'{8} 'admin'{5}}
     # Shorten only the narrow layout, keeping both the numbers and labels visible.
     if($Width -lt 50 -and $Height -ge ($items.Count+8)){
         foreach($item in $items){Add-Row $item $white}

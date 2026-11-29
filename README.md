@@ -1,6 +1,6 @@
 # N0VA
 
-A Windows tool hub made by N0VALID. Version 2.3 opens with green Matrix rain and a centered logo reveal. Press any key to skip the intro. Use A/D or the left/right arrows to switch pages, type a number and press Enter to run a tool, or enter 0 to exit.
+A Windows tool hub made by N0VALID. Version 2.4 opens with green Matrix rain and a centered logo reveal. Press any key to skip the intro. Use A/D or the left/right arrows to switch pages, type a number and press Enter to run a tool, or enter 0 to exit.
 
 ## N0VA Browser for Windows
 
@@ -24,6 +24,7 @@ The standalone [N0VA Browser](browser/README.md) adds native tabs, official uBlo
 | 12 | Install all Python dependencies used by the N0VA tools |
 | 13 | Install RustDesk |
 | 21 | Open Seemless 0S MODE, a Windows-style terminal desktop |
+| 27 | Open Coordinate Finder directly (mouse X/Y and pixel RGB) |
 | 0 | Close N0VA and CMD |
 
 ## Page 2 - Downloads and diagnostics
@@ -45,6 +46,8 @@ The standalone [N0VA Browser](browser/README.md) adds native tabs, official uBlo
 Options 10, 11, 13, and 14-20 use WinGet from Microsoft's App Installer. Accept installer or administrator prompts when Windows displays them. Downloads are stored in `Desktop\N0VA` (using your Windows Desktop location).
 
 Option **26** on page 2 installs iTunes and Apple Devices from their official Microsoft Store listings, then looks up the latest stable Windows x64 MSI from [iLoader's official releases](https://github.com/nab138/iloader/releases/latest), linked by [iloader.app](https://iloader.app/). It verifies the MSI against GitHub's SHA-256 digest before running it, leaves existing Store apps in place, and reports each app's result separately. Windows may ask for administrator permission. A restart-required result is reported without restarting Windows automatically. The MSI and its installation log are saved in `Desktop\N0VA\iPhone`. It installs the three Windows applications; use iLoader itself to choose and install an IPA on your iPhone.
+
+Option **27** on page 1 opens the existing Coordinate Finder directly, without starting Command Explorer. It requires Python and PyAutoGUI; option **12** installs the needed packages. The Coordinate Finder button inside Command Explorer still works.
 
 The Python setup detects an existing interpreter or installs Python if needed, enables pip, and installs PyInstaller, PyAutoGUI, Pillow, and opencv-python with their dependencies. This covers EXE Compiler, Coordinate Finder, screenshots, and Command Explorer's image-confidence matching; it does not install every package on PyPI. Python's standard library and Tkinter come with the normal Windows Python installation.
 
@@ -91,7 +94,7 @@ The desktop is delivered as `SeemlessOS.ps1` in your Desktop N0VA folder and req
 Open Command Prompt and paste:
 
 ```bat
-curl.exe -fL "https://raw.githubusercontent.com/N0VALID/N0VA/main/N0VA.cmd?version=2.3" -o "%TEMP%\N0VA-v2.3.cmd" && "%TEMP%\N0VA-v2.3.cmd"
+curl.exe -fL "https://raw.githubusercontent.com/N0VALID/N0VA/main/N0VA.cmd?version=2.4" -o "%TEMP%\N0VA-v2.4.cmd" && "%TEMP%\N0VA-v2.4.cmd"
 ```
 
 ## Adding tools

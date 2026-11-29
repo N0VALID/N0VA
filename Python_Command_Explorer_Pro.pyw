@@ -1221,4 +1221,9 @@ class ReferenceApp(tk.Tk):
 
 
 if __name__ == "__main__":
-    ReferenceApp().mainloop()
+    if "--coordinate-finder" in sys.argv[1:]:
+        # Reuse the same tool as the editor button without opening the editor.
+        exec(compile(COORDINATE_FINDER_SOURCE, "CoordinateFinder", "exec"),
+             {"__name__": "__main__"})
+    else:
+        ReferenceApp().mainloop()
