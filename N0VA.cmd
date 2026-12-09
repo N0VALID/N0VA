@@ -588,7 +588,7 @@ public static class NovaDisplay {
         "NN  NNN  00  00     VVV     AAAAAAA ",
         "NN   NN   0000       V      AA   AA " };
     public static string[] Logo { get { return logo; } }
-    static void PutText(char[][] cells, byte[][] shades, int row, int column, string value, byte shade, int visible) {
+    static void PutText(char[][] cells, byte[][] shades, int row, int column, string value, int shade, int visible) {
         if(row<0 || row>=cells.Length || String.IsNullOrEmpty(value)) return;
         int count=visible<0 ? value.Length : Math.Min(value.Length,visible);
         for(int i=0;i<count;i++) {
