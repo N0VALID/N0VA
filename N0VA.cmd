@@ -1,19 +1,19 @@
 @echo off
 setlocal EnableExtensions
-title N0VA - Made by N0VALID
+title N0VA // COMMAND CONSOLE
 rem Windows Terminal owns fullscreen itself; launch it explicitly in fullscreen.
 if /i "%~1"=="--nova-fullscreen" goto nova_started
 where wt.exe >nul 2>&1
 if errorlevel 1 goto nova_started
-start "" wt.exe -w new -F new-tab --title "N0VA - Made by N0VALID" "%ComSpec%" /d /c ""%~f0" --nova-fullscreen"
+start "" wt.exe -w new -F new-tab --title "N0VA // COMMAND CONSOLE" "%ComSpec%" /d /c ""%~f0" --nova-fullscreen"
 if not errorlevel 1 exit 0
 :nova_started
-color 0B
+color 0A
 
 set "N0VA_LAUNCHER=%~f0"
 set "N0VA_INTRO=1"
 set "BASE_URL=https://raw.githubusercontent.com/N0VALID/N0VA/main"
-set "N0VA_BUILD=2.5"
+set "N0VA_BUILD=2.7"
 set "DESKTOP_DIR=%USERPROFILE%\Desktop"
 for /f "usebackq tokens=1,* delims=|" %%I in (`powershell.exe -NoProfile -Command "([guid]::NewGuid().ToString('N'))+'|'+[Environment]::GetFolderPath('Desktop')" 2^>nul`) do (
     set "N0VA_RUN_ID=%%I"
@@ -40,20 +40,22 @@ goto dispatch
 set "N0VA_VIEW=report-consent"
 powershell.exe -NoProfile -Command "$text=[IO.File]::ReadAllText($env:N0VA_LAUNCHER); $marker='# N0VA_STARTUP_PS'; try { & ([scriptblock]::Create($text.Substring($text.LastIndexOf($marker)+$marker.Length))) } catch { Write-Host ('Sharing update: ' + $_.Exception.Message) -ForegroundColor Yellow }"
 set "N0VA_VIEW="
-echo N0VA - Made by N0VALID - v2.5 - Page %N0VA_PAGE% of 2
+echo N0VA // COMMAND CONSOLE  [BUILD %N0VA_BUILD%]  [PAGE %N0VA_PAGE% / 3]
 if "%N0VA_PAGE%"=="1" (
-    echo [1] Python [2] EXE Compiler [3] Computer Info [4] N0VA Folder
-    echo [5] WinUtil [6] Update Apps [7] Disk Cleanup [8] Startup Apps
-    echo [9] Command Explorer [10] Brave [11] Steam [12] Python packages
-    echo [27] Coordinate Finder
-    echo [13] RustDesk  [21] Seemless 0S MODE
+    echo [01] Python  [02] EXE Compiler  [03] Computer Info  [04] N0VA Folder
+    echo [05] WinUtil  [06] Update Apps  [07] Disk Cleanup  [08] Startup Apps
+    echo [09] Command Explorer  [10] Brave  [11] Steam  [12] Python Packages
+    echo [13] RustDesk  [21] Seemless 0S MODE  [27] Coordinate Finder
+) else if "%N0VA_PAGE%"=="2" (
+    echo [14] 7-Zip  [15] Notepad++  [16] VS Code  [17] Git
+    echo [18] VLC  [19] Everything Search  [20] PowerToys  [26] iPhone IPA Setup
+    echo [22] Live Performance  [23] Recent Crashes  [24] Connection Check
 ) else (
-    echo [14] 7-Zip [15] Notepad++ [16] VS Code [17] Git
-    echo [18] VLC [19] Everything Search [20] PowerToys
-    echo [26] iphone IPA downloader
-    echo [22] Live performance [23] Recent app crashes [24] Connection check
+    echo [28] Network Interfaces  [29] Firewall Status  [30] Defender Status
+    echo [31] Process Snapshot  [32] Resource Monitor  [33] Event Viewer
+    echo [34] PowerShell
 )
-echo [25] Run sharing  [A] Previous page  [D] Next page  [0] Exit
+echo [25] Reporting  [A] Previous page  [D] Next page  [0] Exit
 powershell.exe -NoProfile -Command "$v=Read-Host 'N0VA'; if($v -eq 'nnnn'){exit 120}; if($v -eq 'seemless'){exit 21}; if($v -eq 'd'){exit 101}; if($v -eq 'a'){exit 100}; if($v -match '^[0-9]{1,2}$'){exit ([int]$v)}; exit 250"
 set "choice=%errorlevel%"
 if "%choice%"=="120" goto owner_fallback
@@ -65,6 +67,7 @@ if "%choice%"=="100" goto previous_page
 :dispatch
 rem Remember the page selected inside the persistent PowerShell menu.
 if %choice% GEQ 14 if %choice% LEQ 20 set "N0VA_PAGE=2"
+if %choice% GEQ 28 if %choice% LEQ 34 set "N0VA_PAGE=3"
 if %choice% GEQ 1 if %choice% LEQ 13 set "N0VA_PAGE=1"
 if "%choice%"=="1" goto python
 if "%choice%"=="2" goto studio
@@ -90,6 +93,10 @@ if "%choice%"=="21" goto seamless_os
 if "%choice%"=="26" goto iphone_setup
 if "%choice%"=="27" goto coordinate_finder
 if %choice% GEQ 22 if %choice% LEQ 24 goto diagnostic
+if %choice% GEQ 28 if %choice% LEQ 31 goto diagnostic
+if "%choice%"=="32" goto resource_monitor
+if "%choice%"=="33" goto event_viewer
+if "%choice%"=="34" goto open_powershell
 if "%choice%"=="0" goto done
 echo.
 echo Invalid selection.
@@ -97,11 +104,27 @@ pause
 goto menu
 
 :next_page
+if "%N0VA_PAGE%"=="1" goto next_page_two
+if "%N0VA_PAGE%"=="2" goto next_page_three
+set "N0VA_PAGE=1"
+goto menu
+:next_page_two
 set "N0VA_PAGE=2"
+goto menu
+:next_page_three
+set "N0VA_PAGE=3"
 goto menu
 
 :previous_page
+if "%N0VA_PAGE%"=="1" goto previous_page_three
+if "%N0VA_PAGE%"=="2" goto previous_page_one
+set "N0VA_PAGE=2"
+goto menu
+:previous_page_one
 set "N0VA_PAGE=1"
+goto menu
+:previous_page_three
+set "N0VA_PAGE=3"
 goto menu
 
 :owner_fallback
@@ -116,7 +139,8 @@ if errorlevel 1 pause
 goto menu
 
 :diagnostic
-set "N0VA_PAGE=2"
+if %choice% GEQ 28 set "N0VA_PAGE=3"
+if %choice% LEQ 24 set "N0VA_PAGE=2"
 set "N0VA_VIEW=diagnostic"
 powershell.exe -NoProfile -Command "$text=[IO.File]::ReadAllText($env:N0VA_LAUNCHER); $marker='# N0VA_STARTUP_PS'; & ([scriptblock]::Create($text.Substring($text.LastIndexOf($marker)+$marker.Length)))"
 pause
@@ -175,6 +199,18 @@ call :download "Python_Command_Explorer_Pro.pyw"
 if errorlevel 1 goto failed
 call :run_python_gui "Python_Command_Explorer_Pro.pyw" "--coordinate-finder"
 if errorlevel 1 goto failed
+goto menu
+
+:resource_monitor
+start "" resmon.exe
+goto menu
+
+:event_viewer
+start "" eventvwr.msc
+goto menu
+
+:open_powershell
+start "" powershell.exe -NoLogo
 goto menu
 
 :run_python_gui
@@ -552,54 +588,111 @@ public static class NovaDisplay {
         "NN  NNN  00  00     VVV     AAAAAAA ",
         "NN   NN   0000       V      AA   AA " };
     public static string[] Logo { get { return logo; } }
+    static void PutText(char[][] cells, byte[][] shades, int row, int column, string value, int shade, int visible) {
+        if(row<0 || row>=cells.Length || String.IsNullOrEmpty(value)) return;
+        int count=visible<0 ? value.Length : Math.Min(value.Length,visible);
+        for(int i=0;i<count;i++) {
+            int x=column+i;
+            if(x>=0 && x<cells[row].Length) {
+                cells[row][x]=value[i];
+                shades[row][x]=(byte)(i==count-1 && visible>=0 && count<value.Length ? 4 : shade);
+            }
+        }
+    }
     public static ConsoleKeyInfo? Intro(bool admin, bool color) {
         int w=Console.WindowWidth-1, h=Console.WindowHeight;
         if(w<15 || h<8)return null;
         var rng=new Random();
         var start=new int[w]; var speed=new int[w]; var length=new int[w];
         for(int x=0;x<w;x++) { start[x]=rng.Next(h+22); speed[x]=rng.Next(12,34); length[x]=rng.Next(5,17); }
-        string[] mark=admin ? new[]{"[  owner M3NU  ]"} : (w<40 ? new[]{"N0VA","","Made by N0VALID"} :
-            new[]{logo[0],logo[1],logo[2],logo[3],logo[4],"","Made by N0VALID"});
-        var palette=admin ? new[]{"0","38;2;64;42;26","38;2;166;95;44","38;2;255;191;99","38;2;255;234;196"} :
-            new[]{"0","38;2;16;67;53","38;2;27;132;89","38;2;81;223;155","38;2;187;255;223"};
-        string chars="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}";
+        string[] mark=admin ? new[]{"[ OWNER M3NU ]"} : (w<46 ? new[]{"N0VA"} : logo);
+        var palette=admin ? new[]{"0","38;2;55;39;22","38;2;122;74;34","38;2;222;151;72","38;2;255;223;165"} :
+            new[]{"0","38;2;8;48;37","38;2;12;107;77","38;2;31;203;133","38;2;176;255;218"};
+        string chars="0123456789ABCDEF<>[]{}:;=+*";
         var timer=Stopwatch.StartNew(); var frame=new StringBuilder();
-        int duration=admin?690:3050;
+        int duration=3600;
+        string build=Environment.GetEnvironmentVariable("N0VA_BUILD");
+        if(String.IsNullOrEmpty(build)) build="2.7";
         while(timer.ElapsedMilliseconds<duration && Console.WindowWidth-1==w && Console.WindowHeight==h) {
-            if(!admin && Console.KeyAvailable) return Console.ReadKey(true);
-            int ms=(int)timer.ElapsedMilliseconds, tick=ms/65;
-            double progress=Math.Max(0,Math.Min(1,(ms-(admin?60:1740))/(admin?320.0:610.0)));
-            frame.Clear(); int last=-1;
+            if(Console.KeyAvailable) return Console.ReadKey(true);
+            int ms=(int)timer.ElapsedMilliseconds, tick=ms/55;
+            double reveal=Math.Max(0,Math.Min(1,(ms-700)/980.0));
+            char[][] cells=new char[h][]; byte[][] shades=new byte[h][];
             for(int y=0;y<h;y++) {
-                int row=y-(h-mark.Length)/2;
+                cells[y]=new char[w]; shades[y]=new byte[w];
                 for(int x=0;x<w;x++) {
-                    char ch=' '; int ink=0;
-                    if(admin) {
-                        int radius=ms*w/780;
-                        int dx=Math.Abs(x-w/2), dy=Math.Abs(y-h/2);
-                        if(dy==2 && dx<=radius) {ch='-';ink=dx>radius-3?4:2;}
-                        else if(dx==radius && dy<2){ch='|';ink=3;}
-                    } else if((x&1)==0) {
+                    cells[y][x]=' ';
+                    if((x&1)==0) {
                         int distance=(start[x]+ms*speed[x]/1000)%(h+22)-y;
-                        if(distance>=0 && distance<length[x] && (progress<1 || distance<4)) {
-                            ch=chars[(start[x]+x*3+y*7+tick/2)%chars.Length];
-                            ink=distance==0?4:(distance<3?3:(distance<7?2:1));
+                        if(distance>=0 && distance<length[x]) {
+                            cells[y][x]=chars[(start[x]+x*3+y*7+tick/2)%chars.Length];
+                            shades[y][x]=(byte)(distance==0?4:(distance<3?3:(distance<7?2:1)));
                         }
                     }
-                    if(row>=0 && row<mark.Length && progress>0) {
-                        int col=x-(w-mark[row].Length)/2;
-                        if(col>=-2 && col<mark[row].Length+2 && col<progress*(mark[row].Length+3)) {
-                            ch=col>=0 && col<mark[row].Length?mark[row][col]:' ';
-                            ink=col>progress*(mark[row].Length+3)-3?4:(row==mark.Length-1?4:3);
-                        }
-                    }
-                    if(color && ch!=' ' && ink!=last) {frame.Append("\x1b[").Append(palette[ink]).Append('m');last=ink;}
-                    frame.Append(ch);
                 }
-                if(y<h-1)frame.Append("\r\n");
             }
-            if(color)frame.Append("\x1b[0m");
-            Console.SetCursorPosition(0,Console.WindowTop);Console.Write(frame.ToString());Thread.Sleep(32);
+            int scan=(ms/33)%h;
+            for(int x=0;x<w;x+=2) if(cells[scan][x]==' ') { cells[scan][x]='.'; shades[scan][x]=1; }
+            if(h>5) {
+                string header="N0VA // COMMAND INTERFACE";
+                PutText(cells,shades,1,Math.Max(1,(w-header.Length)/2),header,3,-1);
+                if(w>=74) PutText(cells,shades,1,w-23,"BUILD "+build+" // WINDOWS",2,-1);
+                for(int x=2;x<w-2;x++) { cells[2][x]='-'; shades[2][x]=1; }
+                for(int x=2;x<w-2;x++) { cells[h-2][x]='-'; shades[h-2][x]=1; }
+                cells[2][1]='+'; cells[2][w-2]='+'; cells[h-2][1]='+'; cells[h-2][w-2]='+';
+                shades[2][1]=shades[2][w-2]=shades[h-2][1]=shades[h-2][w-2]=2;
+            }
+            int markRow=Math.Max(3,(h-25)/2);
+            for(int r=0;r<mark.Length;r++) {
+                string line=mark[r];
+                int count=(int)Math.Round(line.Length*reveal);
+                PutText(cells,shades,markRow+r,(w-line.Length)/2,line,3,count);
+            }
+            if(!admin) {
+                int infoX=Math.Max(1,(w-39)/2);
+                PutText(cells,shades,markRow+6,(w-24)/2,"LOCAL COMMAND CONSOLE",2,-1);
+                string[] status={
+                    "CONSOLE RENDER     /  READY",
+                    "LOCAL SESSION      /  "+(admin?"ADMIN":"STANDARD"),
+                    "TOOLS INDEX        /  27 ENTRIES",
+                    "NETWORK PROBE      /  IDLE"
+                };
+                for(int i=0;i<status.Length;i++) {
+                    if(ms>=1850+i*220) PutText(cells,shades,markRow+8+i,infoX,status[i],(byte)(i==1?3:2),-1);
+                }
+                int barWidth=Math.Max(12,Math.Min(36,w-10));
+                int barX=(w-barWidth-2)/2, barY=h-5;
+                int fill=Math.Min(barWidth,(int)(ms*barWidth/duration));
+                if(barY>=0 && barY<h) {
+                    PutText(cells,shades,barY,barX,"[",3,-1);
+                    for(int i=0;i<barWidth;i++) {
+                        int x=barX+1+i;
+                        if(x>=0 && x<w) {
+                            cells[barY][x]=i<fill?'#':'-';
+                            shades[barY][x]=(byte)(i<fill?(i==fill-1?4:3):1);
+                        }
+                    }
+                    PutText(cells,shades,barY,barX+barWidth+1,"]",3,-1);
+                }
+                PutText(cells,shades,h-3,Math.Max(1,(w-22)/2),"PRESS ANY KEY TO SKIP",2,-1);
+            } else {
+                PutText(cells,shades,h-3,Math.Max(1,(w-22)/2),"OWNER VIEW // ESC TO RETURN",2,-1);
+            }
+            frame.Clear();
+            for(int y=0;y<h;y++) {
+                int last=-1;
+                for(int x=0;x<w;x++) {
+                    int ink=shades[y][x];
+                    if(color && ink!=last) {
+                        frame.Append(ink==0?"\x1b[0m":"\x1b[").Append(ink==0?"":palette[ink]+"m");
+                        last=ink;
+                    }
+                    frame.Append(cells[y][x]);
+                }
+                if(color) frame.Append("\x1b[0m");
+                if(y<h-1) frame.Append("\r\n");
+            }
+            Console.SetCursorPosition(0,Console.WindowTop); Console.Write(frame.ToString()); Thread.Sleep(30);
         }
         return null;
     }
@@ -914,18 +1007,20 @@ $pages = @{
         '05  WinUtil','06  Update apps','07  Disk cleanup','08  Startup apps',
         '10  Install Brave','11  Install Steam','13  Install RustDesk')
     '2' = @('14  7-Zip','15  Notepad++','16  VS Code','17  Git','18  VLC',
-        '19  Everything Search','20  PowerToys','26  iphone IPA downloader','22  Live performance','23  Recent app crashes','24  Connection check')
+        '19  Everything Search','20  PowerToys','26  iPhone IPA setup','22  Live performance','23  Recent app crashes','24  Connection check')
+    '3' = @('28  Network interfaces','29  Firewall status','30  Defender status','31  Process snapshot',
+        '32  Resource Monitor','33  Event Viewer','34  PowerShell')
     'admin' = @('07  Run history','08  User directory','10  Builds in use','09  Pair owner key','01  Live performance',
         '02  Recent app crashes','03  Connection check','04  Event Viewer','05  Services','06  Task Manager')
 }
 function New-NovaFrame {
     param([string]$Page,[int]$Width,[int]$Height)
     $admin = $Page -eq 'admin'
-    $accent = "$esc[38;2;111;237;193m"
-    $secondary = "$esc[38;2;120;178;250m"
-    $dim = "$esc[38;2;119;141;158m"
-    $white = "$esc[38;2;227;237;242m"
-    if ($admin) { $accent="$esc[38;2;255;191;102m"; $secondary="$esc[38;2;234;152;97m" }
+    $accent = "$esc[38;2;63;255;166m"
+    $secondary = "$esc[38;2;86;193;255m"
+    $dim = "$esc[38;2;76;118;105m"
+    $white = "$esc[38;2;225;243;236m"
+    if ($admin) { $accent="$esc[38;2;255;190;92m"; $secondary="$esc[38;2;242;145;82m" }
     $span = [Math]::Max(1,[Math]::Min(61,$Width-2))
     $column = [int][Math]::Floor($span/2)
     $rows = New-Object 'System.Collections.Generic.List[string]'
@@ -938,9 +1033,10 @@ function New-NovaFrame {
         foreach($line in [NovaDisplay]::Logo){ Add-Row $line $accent }
         Add-Row '' ''
     }
-    $title = switch($Page){'1'{'N0VA  /  Tools'} '2'{'N0VA  /  Downloads & diagnostics'} 'admin'{'owner M3NU'}}
+    $title = switch($Page){'1'{'N0VA  /  LOCAL TOOLKIT'} '2'{'N0VA  /  SOFTWARE & DIAGNOSTICS'} '3'{'N0VA  /  SYSTEM OPERATIONS'} 'admin'{'owner M3NU'}}
     Add-Row $title $accent
-    Add-Row ('-' * $span) $dim
+    Add-Row ('BUILD '+$env:N0VA_BUILD+'    /    '+$access.ToUpperInvariant()+' SESSION    /    WINDOWS') $secondary
+    Add-Row ('=' * $span) $dim
     if($admin){
         Add-Row ('N0VALID/N0VA   /   v'+$env:N0VA_BUILD) $secondary
         if($OwnerSummary){Add-Row ('{0} profiles   {1} launches   {2} in 24h' -f $OwnerSummary.profiles,$OwnerSummary.runs,$OwnerSummary.last24h) $white}
@@ -951,14 +1047,15 @@ function New-NovaFrame {
         else{Add-Row 'Private history   /   09  Pair this PC' $white}
     }
     $items = $pages[$Page]
-    $split = switch($Page){'1'{8} '2'{8} 'admin'{5}}
+    $split = switch($Page){'1'{8} '2'{8} '3'{4} 'admin'{5}}
     # Shorten only the narrow layout, keeping both the numbers and labels visible.
     if($Width -lt 50 -and $Height -ge ($items.Count+8)){
         foreach($item in $items){Add-Row $item $white}
     }else{
         $headings = switch($Page){
-            '1' { 'Toolbox','Windows & apps' }
-            '2' { 'Install apps','Diagnostics' }
+            '1' { 'LOCAL TOOLS','WINDOWS / APPS' }
+            '2' { 'SOFTWARE','DIAGNOSTICS' }
+            '3' { 'NETWORK / SECURITY','SYSTEM / CONSOLE' }
             'admin' { 'Owner tools','System tools' }
         }
         if($Width -ge 50 -and $Height -ge 16){Add-Row ($headings[0].PadRight($column)+$headings[1]) $secondary}
@@ -978,8 +1075,8 @@ function New-NovaFrame {
     if ($admin){Add-Row 'Esc  Back' $secondary}
     else {
         $sharingLabel=if($Sharing){'On'}else{'Off'}
-        Add-Row ("25  Run sharing  /  "+$sharingLabel) $white
-        Add-Row ("A / D  Page $Page of 2     0  Exit") $secondary
+        Add-Row ("25  Reporting  /  "+$sharingLabel) $white
+        Add-Row ("A / D  Page $Page of 3    ENTER  Run    0  Exit") $secondary
     }
     $top = [Math]::Max(0,[int][Math]::Floor(($Height-$rows.Count-2)/2))
     $leftPad=' '*[Math]::Max(0,[int][Math]::Floor(($Width-$span)/2))
@@ -1061,10 +1158,49 @@ function Show-NovaDiagnostic {
                 Write-Host ('HTTPS     example.com   '+[int]$reply.StatusCode)}
             catch{Write-Host ('HTTPS     '+$_.Exception.Message)}
         }
+        28 {
+            Write-Host 'Network interfaces  /  active adapters' -ForegroundColor Cyan
+            $active=@(Get-NetIPConfiguration | Where-Object {$_.NetAdapter.Status -eq 'Up'})
+            if(!$active){Write-Host 'No active network adapters.'}
+            foreach($adapter in $active){
+                $ip=@($adapter.IPv4Address|ForEach-Object {$_.IPAddress}) -join ', '
+                $gateway=@($adapter.IPv4DefaultGateway|ForEach-Object {$_.NextHop}) -join ', '
+                $dns=@(Get-DnsClientServerAddress -InterfaceIndex $adapter.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue|ForEach-Object {$_.ServerAddresses}) -join ', '
+                Write-Host ''
+                Write-Host ($adapter.InterfaceAlias+'   /   '+$adapter.NetAdapter.Status) -ForegroundColor Green
+                Write-Host ('IPv4      '+$(if($ip){$ip}else{'not assigned'}))
+                Write-Host ('Gateway   '+$(if($gateway){$gateway}else{'not assigned'}))
+                Write-Host ('DNS       '+$(if($dns){$dns}else{'not reported'}))
+            }
+        }
+        29 {
+            Write-Host 'Windows Firewall  /  profile status' -ForegroundColor Cyan
+            $profiles=@(Get-NetFirewallProfile -ErrorAction Stop)
+            foreach($profile in $profiles){
+                $enabled=if($profile.Enabled){'ON'}else{'OFF'}
+                Write-Host ('{0,-12} {1,-6} IN {2,-10} OUT {3}' -f $profile.Name,$enabled,$profile.DefaultInboundAction,$profile.DefaultOutboundAction)
+            }
+        }
+        30 {
+            Write-Host 'Microsoft Defender  /  local status' -ForegroundColor Cyan
+            $status=Get-MpComputerStatus -ErrorAction Stop
+            [pscustomobject]@{
+                AntivirusEnabled=$status.AntivirusEnabled
+                RealTimeProtection=$status.RealTimeProtectionEnabled
+                SignaturesUpdated=$status.AntivirusSignatureLastUpdated
+                TamperProtection=$status.IsTamperProtected
+            }|Format-List|Out-Host
+        }
+        31 {
+            Write-Host 'Process snapshot  /  highest CPU time' -ForegroundColor Cyan
+            Get-Process -ErrorAction Stop|Sort-Object CPU -Descending|Select-Object -First 14 Name,Id,
+                @{Name='CPU s';Expression={if($null -ne $_.CPU){[Math]::Round($_.CPU,1)}else{0}}},
+                @{Name='RAM MB';Expression={[Math]::Round($_.WorkingSet64/1MB,0)}}|Format-Table -AutoSize|Out-Host
+        }
     }
 }
 function Start-NovaMenu {
-    $page=if($env:N0VA_PAGE -eq '2'){'2'}else{'1'}
+    $page=if($env:N0VA_PAGE -in @('2','3')){$env:N0VA_PAGE}else{'1'}
     $pendingKey=$null
     $refreshOwner=$false
     $drawn=''
@@ -1080,7 +1216,7 @@ function Start-NovaMenu {
             try{Send-NovaLaunch}catch{$script:HistoryStatus='Launch could not be shared'}
             [NovaDisplay]::Fullscreen()
             $skipped=[NovaDisplay]::Intro($false,$color)
-            if($null -ne $skipped -and $skipped.Key -in @('N','S')){$pendingKey=$skipped}
+            if($null -ne $skipped){$pendingKey=$skipped}
         }
         while($true){
             $w=[Console]::WindowWidth;$h=[Console]::WindowHeight
@@ -1088,7 +1224,7 @@ function Start-NovaMenu {
             $size="$w/$h"
             if($lastSize -ne $size){
                 $cache.Clear()
-                foreach($p in '1','2','admin'){$cache[$p]=New-NovaFrame $p $w $h}
+                foreach($p in '1','2','3','admin'){$cache[$p]=New-NovaFrame $p $w $h}
                 $lastSize=$size
             }
             $frame=$cache[$page]
@@ -1127,7 +1263,11 @@ function Start-NovaMenu {
                 }
                 if($sequence.EndsWith('seemless')){$number=21}
                 elseif($key.Key -in @('A','LeftArrow','D','RightArrow')){
-                    $page=if($key.Key -in @('A','LeftArrow')){'1'}else{'2'}
+                    if($key.Key -in @('A','LeftArrow')){
+                        switch($page){'1'{$page='3'} '2'{$page='1'} default{$page='2'}}
+                    }else{
+                        switch($page){'1'{$page='2'} '2'{$page='3'} default{$page='1'}}
+                    }
                     $typed='';$sequence='';continue
                 }else{$number=-1}
             }else{
@@ -1165,7 +1305,7 @@ function Start-NovaMenu {
                     $lastSize='';continue
                 }
             }
-            if($number -in @(22,23,24)){
+            if($number -in @(22,23,24,28,29,30,31)){
                 try{Show-NovaDiagnostic $number;if($number -eq 22){continue}}
                 catch{Write-Host $_.Exception.Message -ForegroundColor Yellow}
                 Write-Host 'Press a key to return.';[void][Console]::ReadKey($true);continue
