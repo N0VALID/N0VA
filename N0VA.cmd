@@ -13,7 +13,7 @@ color 0A
 set "N0VA_LAUNCHER=%~f0"
 set "N0VA_INTRO=1"
 set "BASE_URL=https://raw.githubusercontent.com/N0VALID/N0VA/main"
-set "N0VA_BUILD=2.6"
+set "N0VA_BUILD=2.7"
 set "DESKTOP_DIR=%USERPROFILE%\Desktop"
 for /f "usebackq tokens=1,* delims=|" %%I in (`powershell.exe -NoProfile -Command "([guid]::NewGuid().ToString('N'))+'|'+[Environment]::GetFolderPath('Desktop')" 2^>nul`) do (
     set "N0VA_RUN_ID=%%I"
@@ -612,7 +612,7 @@ public static class NovaDisplay {
         var timer=Stopwatch.StartNew(); var frame=new StringBuilder();
         int duration=3600;
         string build=Environment.GetEnvironmentVariable("N0VA_BUILD");
-        if(String.IsNullOrEmpty(build)) build="2.6";
+        if(String.IsNullOrEmpty(build)) build="2.7";
         while(timer.ElapsedMilliseconds<duration && Console.WindowWidth-1==w && Console.WindowHeight==h) {
             if(Console.KeyAvailable) return Console.ReadKey(true);
             int ms=(int)timer.ElapsedMilliseconds, tick=ms/55;
@@ -658,7 +658,7 @@ public static class NovaDisplay {
                     "NETWORK PROBE      /  IDLE"
                 };
                 for(int i=0;i<status.Length;i++) {
-                    if(ms>=1850+i*220) PutText(cells,shades,markRow+8+i,infoX,status[i],i==1?3:2,-1);
+                    if(ms>=1850+i*220) PutText(cells,shades,markRow+8+i,infoX,status[i],(byte)(i==1?3:2),-1);
                 }
                 int barWidth=Math.Max(12,Math.Min(36,w-10));
                 int barX=(w-barWidth-2)/2, barY=h-5;
